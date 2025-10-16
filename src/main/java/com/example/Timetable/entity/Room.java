@@ -17,7 +17,7 @@ public class Room {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer roomId;
 
-    private String number; // номер или име на залата
+    private String number;
 
     private int capacity;
 

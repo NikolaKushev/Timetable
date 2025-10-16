@@ -17,7 +17,6 @@ public class TimetableController {
         this.timetableService = timetableService;
     }
 
-    // REST endpoint за цялото разписание
     @GetMapping("/timetable")
     public ResponseEntity<List<Timetable>> generateTimetable() {
         List<Timetable> result = timetableService.generateFullSchedule();

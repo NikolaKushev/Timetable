@@ -55,7 +55,6 @@ public class FitnessCalculator {
 
             String timeslotKey = timeslot.getDayOfWeek() + "_" + timeslot.getStartTime();
 
-            // 🔹 Конфликти
             teacherSchedule.putIfAbsent(timeslotKey, new HashSet<>());
             if (!teacherSchedule.get(timeslotKey).add(teacher)) {
                 score -= 15;
@@ -74,32 +73,27 @@ public class FitnessCalculator {
                 roomConflicts++;
             }
 
-            // 🔹 Капацитет
             if (room.getCapacity() < group.getStudentsCount()) {
                 score -= 10;
                 capacityIssues++;
             } else score += 5;
 
-            // 🔹 Тип на стаята
             if (!room.getType().equals(requiredType)) {
                 score -= 10;
                 roomTypeMismatches++;
             } else score += 5;
 
-            // 🔹 Квалификация на преподавателя
             if (teacher.getSubjects() == null || !teacher.getSubjects().contains(subject)) {
                 score -= 8;
                 teacherQualificationIssues++;
             } else score += 5;
 
-            // 🔹 Предпочитани слотове
             if (teacher.getPreferredTimes() != null &&
                     teacher.getPreferredTimes().contains(timeslot)) {
                 score += 3;
             }
         }
 
-        // --- 🔹 НОВО: наказание за дупки в програмата (неплътност) ---
         Map<StudentGroup, Map<String, List<Integer>>> groupDaySlots = new HashMap<>();
 
         for (Timetable cls : timetableEntries) {
@@ -122,21 +116,12 @@ public class FitnessCalculator {
                     int gap = slots.get(i) - slots.get(i - 1) - 1;
                     if (gap > 0) {
                         timetableGaps += gap;
-                        score -= gap * 5; // всяка дупка носи наказание
+                        score -= gap * 5;
                     }
                 }
             }
         }
 
-        // --- 🔹 нормализиране на фитнеса ---
         this.fitness = Math.max(Math.min(score / 10, 100), 1);
-    }
-
-    public String getConflictSummary() {
-        return String.format(
-                "👨‍🏫 Учители: %d | 👥 Групи: %d | 🏫 Стаи: %d | 🧩 Дупки: %d | 📝 Тип: %d | 👥 Кап: %d | 🎓 Квал: %d",
-                teacherConflicts, groupConflicts, roomConflicts,
-                timetableGaps, roomTypeMismatches, capacityIssues, teacherQualificationIssues
-        );
     }
 }

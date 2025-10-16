@@ -80,7 +80,6 @@
     </aside>
 
     <main>
-        <!-- DASHBOARD -->
         <section id="view-dashboard" class="view">
             <div class="toolbar">
                 <button class="btn success" id="btn-generate-tt">⚡ Генерирай разписание</button>
@@ -90,10 +89,6 @@
             </div>
         </section>
 
-        <!-- CRUD панели (предмети, учители, групи, зали, таймслотове) -->
-        <!-- (остават същите като преди — можеш да копираш твоите от стария код) -->
-
-        <!-- TIMETABLE -->
         <section id="view-timetable" class="view" style="display:none">
             <div class="toolbar">
                 <button class="btn success" id="btn-generate-tt-2">⚡ Генерирай</button>
@@ -106,7 +101,6 @@
             </div>
         </section>
 
-        <!-- SUBJECTS -->
         <section id="view-subjects" class="view" style="display:none">
             <div class="split">
                 <div class="card">
@@ -142,7 +136,6 @@
             </div>
         </section>
 
-        <!-- TEACHERS -->
         <section id="view-teachers" class="view" style="display:none">
             <div class="split">
                 <div class="card">
@@ -163,7 +156,6 @@
             </div>
         </section>
 
-        <!-- GROUPS -->
         <section id="view-groups" class="view" style="display:none">
             <div class="split">
                 <div class="card">
@@ -187,7 +179,6 @@
             </div>
         </section>
 
-        <!-- ROOMS -->
         <section id="view-rooms" class="view" style="display:none">
             <div class="split">
                 <div class="card">
@@ -216,7 +207,6 @@
             </div>
         </section>
 
-        <!-- TIMESLOTS -->
         <section id="view-timeslots" class="view" style="display:none">
             <div class="split">
                 <div class="card">
@@ -252,7 +242,6 @@
 
 <div class="toast" id="toast"></div>
 
-<!-- === МОДАЛ ЗА РЕДАКЦИЯ === -->
 <div id="edit-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
 background:rgba(0,0,0,.6); backdrop-filter:blur(4px); justify-content:center; align-items:center; z-index:999;">
     <div style="background:#0b1220; padding:20px; border-radius:14px; width:420px; border:1px solid #1f2937;">
@@ -303,7 +292,7 @@ background:rgba(0,0,0,.6); backdrop-filter:blur(4px); justify-content:center; al
       const head = columns.map(c => `<th>${c.label}</th>`).join("") + "<th>Действия</th>";
 
       const body = rows.map(r => {
-        const id = Object.values(r)[0]; // първото поле е ID
+        const id = Object.values(r)[0];
         const cells = columns.map(c => {
           const v = typeof c.value === "function" ? c.value(r) : r[c.value];
           return `<td>${v ?? ""}</td>`;
@@ -433,7 +422,6 @@ document.getElementById("edit-form").addEventListener("submit", async e => {
 });
 
 
-    /* === Автоматично презареждане === */
     function reloadType(type) {
       switch (type) {
         case "subjects": return loadSubjects();
@@ -443,8 +431,6 @@ document.getElementById("edit-form").addEventListener("submit", async e => {
         case "timeslots": return loadTimeslots();
       }
     }
-
-
 
     async function loadSubjects(){
       const d = await getJSON(EP.subjects);
@@ -495,7 +481,6 @@ document.getElementById("edit-form").addEventListener("submit", async e => {
       ], "timeslots");
     }
 
-    /* === INIT === */
     (async function init(){
       try{
         await Promise.all([
@@ -510,8 +495,6 @@ document.getElementById("edit-form").addEventListener("submit", async e => {
         console.warn("Initial load failed", e);
       }
     })();
-
-
 
    function renderGridByCourseSemester(data) {
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
@@ -544,7 +527,6 @@ document.getElementById("edit-form").addEventListener("submit", async e => {
     const wrap = document.createElement("div");
     wrap.className = "tt-grid";
 
-    // заглавен ред
     const header = document.createElement("div");
     header.className = "tt-head";
     header.innerHTML = `<div>Ден</div>${allTimes.map(h => `<div>${h}</div>`).join("")}`;
@@ -589,7 +571,7 @@ document.getElementById("edit-form").addEventListener("submit", async e => {
     host.appendChild(wrap);
   });
 }
-    // Навигация
+
     document.getElementById("nav").addEventListener("click",e=>{
       const btn=e.target.closest("button[data-view]");
       if(!btn)return;
@@ -599,7 +581,6 @@ document.getElementById("edit-form").addEventListener("submit", async e => {
       document.getElementById(`view-${btn.dataset.view}`).style.display="block";
     });
 
-    // === Универсална логика за добавяне на записи ===
 const forms = {
   subject: { url: `${API_BASE}/subjects`, reload: loadSubjects },
   teacher: { url: `${API_BASE}/teachers`, reload: loadTeachers },
@@ -608,7 +589,6 @@ const forms = {
   timeslot: { url: `${API_BASE}/timeslots`, reload: loadTimeslots },
 };
 
-// за всяка форма – прихващаме submit
 Object.entries(forms).forEach(([key, conf]) => {
   const form = document.getElementById(`form-${key}`);
   if (!form) return;
@@ -617,7 +597,6 @@ Object.entries(forms).forEach(([key, conf]) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form).entries());
 
-    // преобразуваме числата от стринг към Number
     for (const k in data) {
       if (!isNaN(data[k]) && data[k] !== "") data[k] = Number(data[k]);
     }
