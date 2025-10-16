@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="bg">
+<head>
+    <meta charset="utf-8"/>
+    <title>Управление на разписанието</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <style>
+        :root{
+          --bg:#0f172a; --panel:#111827; --muted:#334155; --card:#0b1220;
+          --text:#e5e7eb; --accent:#22d3ee; --accent2:#a78bfa; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+        }
+        *{box-sizing:border-box}
+        body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a 35%,#0b1220);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial}
+        .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+        aside{background:rgba(17,24,39,.8);backdrop-filter: blur(6px);border-right:1px solid #1f2937;padding:24px;position:sticky;top:0;height:100vh}
+        .brand{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+        .dot{width:10px;height:10px;border-radius:50%;background:conic-gradient(from 0deg,var(--accent),var(--accent2))}
+        h1{font-size:16px;margin:0}
+        .sub{opacity:.7;font-size:12px}
+        nav{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+        nav button{all:unset;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;cursor:pointer;color:#cbd5e1}
+        nav button.active,nav button:hover{background:linear-gradient(90deg,rgba(34,211,238,.12),rgba(167,139,250,.12)); color:#fff}
+        .badge{margin-left:auto;background:rgba(34,211,238,.15);padding:.5px 8px;border-radius:999px;font-size:11px;border:1px solid rgba(34,211,238,.25)}
+        main{padding:28px}
+        .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+        .card{background:rgba(11,18,32,.8);backdrop-filter: blur(6px);border:1px solid #1f2937;border-radius:14px;padding:16px}
+        .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+        @media (max-width:1000px){.split{grid-template-columns:1fr}}
+        h2{margin:0 0 12px 0;font-size:18px}
+        form .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+        form .grid-3{grid-template-columns:repeat(3,1fr)}
+        form label{font-size:12px;opacity:.9}
+        input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #263044;background:#0b1220;color:#e5e7eb}
+        .btn{all:unset;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;cursor:pointer;border:1px solid #1f2937;background:linear-gradient(180deg,#0e1526,#0a1120);color:#e5e7eb}
+        .btn.primary{border-color:rgba(34,211,238,.4); background:linear-gradient(180deg,rgba(34,211,238,.18),rgba(34,211,238,.06))}
+        .btn.success{border-color:rgba(34,197,94,.4); background:linear-gradient(180deg,rgba(34,197,94,.18),rgba(34,197,94,.06))}
+        table{width:100%;border-collapse:collapse;border:1px solid #1f2937;border-radius:12px;overflow:hidden;background:#0b1220}
+        th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:left}
+        th{background:rgba(34,211,238,.08);font-weight:600}
+        tr:hover td{background:rgba(167,139,250,.06)}
+        .right{margin-left:auto}
+        .toast{position:fixed;bottom:16px;right:16px;background:#0b1220;border:1px solid #1f2937;padding:12px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none}
+        .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #263044;font-size:12px}
+        .pill.LAB{border-color:#38bdf8;color:#38bdf8}
+        .pill.LECTURE{border-color:#22c55e;color:#22c55e}
+        .pill.SEMINAR{border-color:#a78bfa;color:#a78bfa}
+        /* timetable grid */
+        .grid-wrap{overflow:auto}
+        .tt-grid{min-width:900px;border:1px solid #1f2937;border-radius:12px;overflow:hidden}
+        .tt-head,.tt-row{display:grid;grid-template-columns:120px repeat(7,1fr)}
+        .tt-slot.LECTURE { border-color:#22c55e; background:rgba(34,197,94,.15); }
+        .tt-slot.SEMINAR { border-color:#a78bfa; background:rgba(167,139,250,.15); }
+        .tt-slot.LAB { border-color:#38bdf8; background:rgba(56,189,248,.15); }
+
+        .tt-head div{background:rgba(34,211,238,.08);padding:10px;border-right:1px solid #1f2937;text-align:center;font-weight:600}
+        .tt-row div{padding:8px;border-right:1px solid #1f2937;border-bottom:1px solid #1f2937;min-height:64px}
+        .tt-slot{background:linear-gradient(180deg,rgba(167,139,250,.18),rgba(167,139,250,.06));border:1px solid rgba(167,139,250,.3);border-radius:8px;padding:6px;margin:2px;font-size:12px;text-align:center}
+        .muted{opacity:.7}
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside>
+        <div class="brand">
+            <div class="dot"></div>
+            <div>
+                <h1>Админ панел</h1>
+                <div class="sub">Разписание – управление</div>
+            </div>
+        </div>
+        <nav id="nav">
+            <button data-view="dashboard" class="active">Табло</button>
+            <button data-view="subjects">Предмети</button>
+            <button data-view="teachers">Преподаватели</button>
+            <button data-view="groups">Групи</button>
+            <button data-view="rooms">Зали</button>
+            <button data-view="timeslots">Таймслотове</button>
+            <button data-view="timetable">Разписание</button>
+        </nav>
+    </aside>
+
+    <main>
+        <!-- DASHBOARD -->
+        <section id="view-dashboard" class="view">
+            <div class="toolbar">
+                <button class="btn success" id="btn-generate-tt">⚡ Генерирай разписание</button>
+            </div>
+            <div class="card">
+                <div id="dashboard-tt-preview" class="muted">Няма заредено разписание…</div>
+            </div>
+        </section>
+
+        <!-- CRUD панели (предмети, учители, групи, зали, таймслотове) -->
+        <!-- (остават същите като преди — можеш да копираш твоите от стария код) -->
+
+        <!-- TIMETABLE -->
+        <section id="view-timetable" class="view" style="display:none">
+            <div class="toolbar">
+                <button class="btn success" id="btn-generate-tt-2">⚡ Генерирай</button>
+            </div>
+            <div class="card">
+                <h2>Седмична мрежа (по курс и семестър)</h2>
+                <div class="grid-wrap">
+                    <div id="grid-timetable" class="tt-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SUBJECTS -->
+        <section id="view-subjects" class="view" style="display:none">
+            <div class="split">
+                <div class="card">
+                    <h2>Нов предмет</h2>
+                    <form id="form-subject">
+                        <div class="grid grid-3">
+                            <div><label>Име</label><input name="name" required/></div>
+                            <div><label>Тип</label>
+                                <select name="type">
+                                    <option>LECTURE</option>
+                                    <option>SEMINAR</option>
+                                    <option>LAB</option>
+                                </select>
+                            </div>
+                            <div><label>Курс</label><input name="course" type="number" required/></div>
+                            <div><label>Семестър</label><input name="semester" type="number" required/></div>
+                            <div><label>Лекции/седмица</label><input name="lectureHoursPerWeek" type="number"
+                                                                     value="0"/></div>
+                            <div><label>Лабове/седмица</label><input name="labHoursPerWeek" type="number" value="0"/>
+                            </div>
+                            <div><label>Семинари/седмица</label><input name="seminarHoursPerWeek" type="number"
+                                                                       value="0"/></div>
+                        </div>
+                        <div style="margin-top:10px">
+                            <button class="btn primary" type="submit">Добави</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Всички предмети</h2>
+                    <div id="tbl-subjects">Зареждане…</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TEACHERS -->
+        <section id="view-teachers" class="view" style="display:none">
+            <div class="split">
+                <div class="card">
+                    <h2>Нов преподавател</h2>
+                    <form id="form-teacher">
+                        <div class="grid">
+                            <div><label>Име</label><input name="name" required/></div>
+                        </div>
+                        <div style="margin-top:10px">
+                            <button class="btn primary" type="submit">Добави</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Всички преподаватели</h2>
+                    <div id="tbl-teachers">Зареждане…</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GROUPS -->
+        <section id="view-groups" class="view" style="display:none">
+            <div class="split">
+                <div class="card">
+                    <h2>Нова група</h2>
+                    <form id="form-group">
+                        <div class="grid grid-3">
+                            <div><label>Име</label><input name="name" required/></div>
+                            <div><label>Курс</label><input name="course" type="number" required/></div>
+                            <div><label>Семестър</label><input name="semester" type="number" required/></div>
+                            <div><label>Брой студенти</label><input name="studentsCount" type="number" required/></div>
+                        </div>
+                        <div style="margin-top:10px">
+                            <button class="btn primary" type="submit">Добави</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Всички групи</h2>
+                    <div id="tbl-groups">Зареждане…</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROOMS -->
+        <section id="view-rooms" class="view" style="display:none">
+            <div class="split">
+                <div class="card">
+                    <h2>Нова зала</h2>
+                    <form id="form-room">
+                        <div class="grid grid-3">
+                            <div><label>Номер</label><input name="number" required/></div>
+                            <div><label>Капацитет</label><input name="capacity" type="number" required/></div>
+                            <div><label>Тип</label>
+                                <select name="type">
+                                    <option>LECTURE</option>
+                                    <option>SEMINAR</option>
+                                    <option>LAB</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="margin-top:10px">
+                            <button class="btn primary" type="submit">Добави</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Всички зали</h2>
+                    <div id="tbl-rooms">Зареждане…</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TIMESLOTS -->
+        <section id="view-timeslots" class="view" style="display:none">
+            <div class="split">
+                <div class="card">
+                    <h2>Нов таймслот</h2>
+                    <form id="form-timeslot">
+                        <div class="grid grid-3">
+                            <div><label>Ден</label>
+                                <select name="dayOfWeek">
+                                    <option>Monday</option>
+                                    <option>Tuesday</option>
+                                    <option>Wednesday</option>
+                                    <option>Thursday</option>
+                                    <option>Friday</option>
+                                </select>
+                            </div>
+                            <div><label>Начало</label><input name="startTime" placeholder="08:00:00" required/></div>
+                            <div><label>Край</label><input name="endTime" placeholder="09:30:00" required/></div>
+                        </div>
+                        <div style="margin-top:10px">
+                            <button class="btn primary" type="submit">Добави</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Всички таймслотове</h2>
+                    <div id="tbl-timeslots">Зареждане…</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- === МОДАЛ ЗА РЕДАКЦИЯ === -->
+<div id="edit-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+background:rgba(0,0,0,.6); backdrop-filter:blur(4px); justify-content:center; align-items:center; z-index:999;">
+    <div style="background:#0b1220; padding:20px; border-radius:14px; width:420px; border:1px solid #1f2937;">
+        <h3 id="edit-title">Редакция</h3>
+        <form id="edit-form" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+            <div id="edit-fields"></div>
+            <div style="display:flex; gap:10px; margin-top:10px; justify-content:flex-end;">
+                <button type="button" class="btn" id="cancel-edit">Откажи</button>
+                <button type="submit" class="btn primary">Запази</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<script>
+    const API_BASE = "http://localhost:8080";
+    async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error(await r.text());return r.json();}
+    function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2000);}
+
+    document.getElementById("btn-generate-tt").addEventListener("click",loadTimetable);
+    document.getElementById("btn-generate-tt-2").addEventListener("click",loadTimetable);
+
+    async function loadTimetable(){
+      try{
+        const data = await getJSON(`${API_BASE}/timetable`);
+        renderGridByCourseSemester(data);
+        toast("Разписанието е генерирано");
+        document.getElementById("dashboard-tt-preview").textContent = "Разписанието е успешно генерирано!";
+      }catch(e){toast("Грешка при генериране");console.error(e);}
+    }
+
+    const EP = {
+      subjects: `${API_BASE}/subjects`,
+      teachers: `${API_BASE}/teachers`,
+      groups: `${API_BASE}/groups`,
+      rooms: `${API_BASE}/rooms`,
+      timeslots: `${API_BASE}/timeslots`
+    };
+
+    function renderTable(containerId, rows, columns, type) {
+      const host = document.getElementById(containerId);
+      if (!rows || rows.length === 0) {
+        host.innerHTML = "<div class='muted'>Няма данни…</div>";
+        return;
+      }
+
+      const head = columns.map(c => `<th>${c.label}</th>`).join("") + "<th>Действия</th>";
+
+      const body = rows.map(r => {
+        const id = Object.values(r)[0]; // първото поле е ID
+        const cells = columns.map(c => {
+          const v = typeof c.value === "function" ? c.value(r) : r[c.value];
+          return `<td>${v ?? ""}</td>`;
+        }).join("");
+        return `
+          <tr>
+            ${cells}
+            <td>
+              <button class="btn" onclick="editEntity('${type}', ${id})">Редактирай</button>
+              <button class="btn" onclick="deleteEntity('${type}', ${id})">Изтрий</button>
+            </td>
+          </tr>`;
+      }).join("");
+
+      host.innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    async function deleteEntity(type, id) {
+      if (!confirm("Сигурен ли си, че искаш да изтриеш този запис?")) return;
+      try {
+        await fetch(`${API_BASE}/${type}/${id}`, { method: "DELETE" });
+        toast("Изтрито успешно");
+        reloadType(type);
+      } catch (e) {
+        toast("Грешка при изтриване");
+        console.error(e);
+      }
+    }
+
+    let currentEditType = null;
+let currentEditId = null;
+
+const editFields = {
+  subjects: [
+    { label: "Име", name: "name", type: "text" },
+    { label: "Тип", name: "type", type: "select", options: ["LECTURE", "SEMINAR", "LAB"] },
+    { label: "Курс", name: "course", type: "number" },
+    { label: "Семестър", name: "semester", type: "number" },
+    { label: "Лекции/седмица", name: "lectureHoursPerWeek", type: "number" },
+    { label: "Лабове/седмица", name: "labHoursPerWeek", type: "number" },
+    { label: "Семинари/седмица", name: "seminarHoursPerWeek", type: "number" }
+  ],
+  teachers: [
+    { label: "Име", name: "name", type: "text" }
+  ],
+  groups: [
+    { label: "Име", name: "name", type: "text" },
+    { label: "Курс", name: "course", type: "number" },
+    { label: "Семестър", name: "semester", type: "number" },
+    { label: "Брой студенти", name: "studentsCount", type: "number" }
+  ],
+  rooms: [
+    { label: "Номер", name: "number", type: "text" },
+    { label: "Капацитет", name: "capacity", type: "number" },
+    { label: "Тип", name: "type", type: "select", options: ["LECTURE", "SEMINAR", "LAB"] }
+  ],
+  timeslots: [
+    { label: "Ден", name: "dayOfWeek", type: "select", options: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] },
+    { label: "Начало", name: "startTime", type: "text" },
+    { label: "Край", name: "endTime", type: "text" }
+  ]
+};
+
+async function editEntity(type, id) {
+  currentEditType = type;
+  currentEditId = id;
+
+  const data = await getJSON(`${API_BASE}/${type}/${id}`);
+  const modal = document.getElementById("edit-modal");
+  const container = document.getElementById("edit-fields");
+  container.innerHTML = "";
+
+  document.getElementById("edit-title").textContent = `Редакция на ${type}`;
+  const fields = editFields[type];
+
+  fields.forEach(f => {
+    const wrapper = document.createElement("div");
+    const label = document.createElement("label");
+    label.textContent = f.label;
+
+    let input;
+    if (f.type === "select") {
+      input = document.createElement("select");
+      f.options.forEach(opt => {
+        const option = document.createElement("option");
+        option.value = opt;
+        option.textContent = opt;
+        input.appendChild(option);
+      });
+    } else {
+      input = document.createElement("input");
+      input.type = f.type;
+    }
+
+    input.name = f.name;
+    input.value = data[f.name] ?? "";
+    wrapper.append(label, input);
+    container.appendChild(wrapper);
+  });
+
+  modal.style.display = "flex";
+}
+
+document.getElementById("cancel-edit").addEventListener("click", () => {
+  document.getElementById("edit-modal").style.display = "none";
+});
+
+document.getElementById("edit-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const obj = {};
+  formData.forEach((v, k) => obj[k] = v);
+
+  try {
+    await fetch(`${API_BASE}/${currentEditType}/${currentEditId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(obj)
+    });
+    toast("Промените са запазени");
+    document.getElementById("edit-modal").style.display = "none";
+    reloadType(currentEditType);
+  } catch (err) {
+    toast("Грешка при запис");
+    console.error(err);
+  }
+});
+
+
+    /* === Автоматично презареждане === */
+    function reloadType(type) {
+      switch (type) {
+        case "subjects": return loadSubjects();
+        case "teachers": return loadTeachers();
+        case "groups": return loadGroups();
+        case "rooms": return loadRooms();
+        case "timeslots": return loadTimeslots();
+      }
+    }
+
+
+
+    async function loadSubjects(){
+      const d = await getJSON(EP.subjects);
+      renderTable("tbl-subjects", d, [
+        {label:"ID", value:"subjectId"},
+        {label:"Име", value:"name"},
+        {label:"Тип", value:r=>`<span class='pill ${r.type}'>${r.type}</span>`},
+        {label:"Курс", value:"course"},
+        {label:"Сем.", value:"semester"}
+      ], "subjects");
+    }
+
+    async function loadTeachers(){
+      const d = await getJSON(EP.teachers);
+      renderTable("tbl-teachers", d, [
+        {label:"ID", value:"teacherId"},
+        {label:"Име", value:"name"}
+      ], "teachers");
+    }
+
+    async function loadGroups(){
+      const d = await getJSON(EP.groups);
+      renderTable("tbl-groups", d, [
+        {label:"ID", value:"groupId"},
+        {label:"Име", value:"name"},
+        {label:"Курс", value:"course"},
+        {label:"Сем.", value:"semester"}
+      ], "groups");
+    }
+
+    async function loadRooms(){
+      const d = await getJSON(EP.rooms);
+      renderTable("tbl-rooms", d, [
+        {label:"ID", value:"roomId"},
+        {label:"№", value:"number"},
+        {label:"Капацитет", value:"capacity"},
+        {label:"Тип", value:r=>`<span class='pill ${r.type}'>${r.type}</span>`}
+      ], "rooms");
+    }
+
+    async function loadTimeslots(){
+      const d = await getJSON(EP.timeslots);
+      renderTable("tbl-timeslots", d, [
+        {label:"ID", value:"timeslotId"},
+        {label:"Ден", value:"dayOfWeek"},
+        {label:"Начало", value:"startTime"},
+        {label:"Край", value:"endTime"}
+      ], "timeslots");
+    }
+
+    /* === INIT === */
+    (async function init(){
+      try{
+        await Promise.all([
+          loadSubjects(),
+          loadTeachers(),
+          loadGroups(),
+          loadRooms(),
+          loadTimeslots()
+        ]);
+        toast("Данните са заредени");
+      }catch(e){
+        console.warn("Initial load failed", e);
+      }
+    })();
+
+
+
+   function renderGridByCourseSemester(data) {
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const byKey = {};
+
+  data.forEach(e => {
+    const course = e.subject.course;
+    const semester = e.subject.semester;
+    const key = `${course}-${semester}`;
+    if (!byKey[key]) byKey[key] = { course, semester, daysMap: {} };
+    const day = e.timeslot.dayOfWeek;
+    if (!byKey[key].daysMap[day]) byKey[key].daysMap[day] = [];
+    byKey[key].daysMap[day].push(e);
+  });
+
+  const sorted = Object.values(byKey).sort((a, b) =>
+    a.course === b.course ? a.semester - b.semester : a.course - b.course
+  );
+
+  const host = document.getElementById("grid-timetable");
+  host.innerHTML = "";
+
+  const allTimes = [...new Set(data.map(d => d.timeslot.startTime + "-" + d.timeslot.endTime))];
+
+  sorted.forEach(({ course, semester, daysMap }) => {
+    const title = document.createElement("h3");
+    title.textContent = `Курс ${course}, Семестър ${semester}`;
+    host.appendChild(title);
+
+    const wrap = document.createElement("div");
+    wrap.className = "tt-grid";
+
+    // заглавен ред
+    const header = document.createElement("div");
+    header.className = "tt-head";
+    header.innerHTML = `<div>Ден</div>${allTimes.map(h => `<div>${h}</div>`).join("")}`;
+    wrap.appendChild(header);
+
+    days.forEach(day => {
+      const row = document.createElement("div");
+      row.className = "tt-row";
+      row.appendChild(Object.assign(document.createElement("div"), { textContent: day }));
+
+      allTimes.forEach(ts => {
+        const cell = document.createElement("div");
+        const entries = (daysMap[day] || []).filter(
+          e => `${e.timeslot.startTime}-${e.timeslot.endTime}` === ts
+        );
+
+        entries.forEach(e => {
+          const type = e.type || e.subject.type; // <-- използваме e.type от Timetable
+          const div = document.createElement("div");
+          div.className = `tt-slot ${type}`;
+
+          let typeLabel =
+            type === "LECTURE" ? "Лекция" :
+            type === "SEMINAR" ? "Семинар" :
+            type === "LAB" ? "Лаб." : "";
+
+          div.innerHTML = `
+            <b>${e.subject.name}</b><br/>
+            <span class="muted">${typeLabel}</span><br/>
+            <span class="muted">${e.group?.name ?? "—"} | ${e.teacher?.name ?? "—"}</span><br/>
+            <span class="muted">${e.room?.number ?? ""}</span>
+          `;
+          cell.appendChild(div);
+        });
+
+        row.appendChild(cell);
+      });
+
+      wrap.appendChild(row);
+    });
+
+    host.appendChild(wrap);
+  });
+}
+    // Навигация
+    document.getElementById("nav").addEventListener("click",e=>{
+      const btn=e.target.closest("button[data-view]");
+      if(!btn)return;
+      document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach(v=>v.style.display="none");
+      document.getElementById(`view-${btn.dataset.view}`).style.display="block";
+    });
+
+    // === Универсална логика за добавяне на записи ===
+const forms = {
+  subject: { url: `${API_BASE}/subjects`, reload: loadSubjects },
+  teacher: { url: `${API_BASE}/teachers`, reload: loadTeachers },
+  group: { url: `${API_BASE}/groups`, reload: loadGroups },
+  room: { url: `${API_BASE}/rooms`, reload: loadRooms },
+  timeslot: { url: `${API_BASE}/timeslots`, reload: loadTimeslots },
+};
+
+// за всяка форма – прихващаме submit
+Object.entries(forms).forEach(([key, conf]) => {
+  const form = document.getElementById(`form-${key}`);
+  if (!form) return;
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+
+    // преобразуваме числата от стринг към Number
+    for (const k in data) {
+      if (!isNaN(data[k]) && data[k] !== "") data[k] = Number(data[k]);
+    }
+
+    try {
+      const res = await fetch(conf.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+
+      toast("Записът е добавен успешно.");
+      form.reset();
+      conf.reload();
+
+    } catch (err) {
+      toast("Грешка при добавяне на запис.");
+      console.error(err);
+    }
+  });
+});
+
+</script>
+</body>
+</html>
